@@ -21,6 +21,7 @@ void UMusicLayer::Initialize(FSubsystemCollectionBase& Collection)
 	if (const URhythmSettings* Settings = GetDefault<URhythmSettings>())
 	{
 		AudioLatencyOffsetSec = FMath::Clamp(Settings->AudioLatencyOffsetSec, 0.0f, 0.5f);
+		MusicVolume = FMath::Clamp(Settings->MusicVolume, 0.0f, 1.0f);
 	}
 }
 
@@ -159,13 +160,39 @@ UAudioComponent* UMusicLayer::CreateAndQueuePiste(USoundBase* Sound, float Initi
 	if (AudioComp)
 	{
 		AudioComp->bAutoDestroy = false;
-		AudioComp->SetVolumeMultiplier(1.0f);
+		AudioComp->SetVolumeMultiplier(MusicVolume);
 		UQuartzClockHandle* RawClockHandle = ClockHandle.Get();
 		FQuartzQuantizationBoundary NonConstBoundary = Boundary;
 		FOnQuartzCommandEventBP EmptyDelegate;
 		AudioComp->PlayQuantized(this, RawClockHandle, NonConstBoundary, EmptyDelegate, 0.0f, 0.0f, InitialVolume);
 	}
 	return AudioComp;
+}
+
+void UMusicLayer::SetMusicVolume(float NewVolume)
+{
+	MusicVolume = FMath::Clamp(NewVolume, 0.0f, 1.0f);
+
+	if (BaseAudioComp)
+	{
+		BaseAudioComp->SetVolumeMultiplier(MusicVolume);
+	}
+
+	for (TObjectPtr<UAudioComponent>& ComboComp : ComboAudioComps)
+	{
+		if (ComboComp)
+		{
+			ComboComp->SetVolumeMultiplier(MusicVolume);
+		}
+	}
+
+	for (TPair<FName, TObjectPtr<UAudioComponent>>& Pair : ArmeAudioComps)
+	{
+		if (Pair.Value)
+		{
+			Pair.Value->SetVolumeMultiplier(MusicVolume);
+		}
+	}
 }
 
 void UMusicLayer::SetActivePisteArme(FName WeaponID, float FadeDuration)

@@ -33,11 +33,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Music")
 	void StopTrack();
 
+	UFUNCTION(BlueprintCallable, Category = "Music")
+	void FadeOutTrack(float FadeDuration = 0.55f);
+
 	//active la piste de l'arme instru
 	UFUNCTION(BlueprintCallable, Category = "Music")
 	void SetActivePisteArme(FName WeaponID, float FadeDuration = 0.15f);
 
-	//autorise ou coupe l'écoute de l'instrument d'arme (ex: déclenché à partir de 5 combos)
+	//autorise ou coupe l'écoute de l'instrument d'arme (déclenché à partir de 5 combos)
 	UFUNCTION(BlueprintCallable, Category = "Music")
 	void SetArmeAudible(bool bAudible, float FadeDuration = 0.2f);
 

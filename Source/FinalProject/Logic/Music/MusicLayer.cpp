@@ -148,6 +148,32 @@ void UMusicLayer::StopTrack()
 	PisteActu = nullptr;
 }
 
+void UMusicLayer::FadeOutTrack(float FadeDuration)
+{
+	const float ClampedDuration = FMath::Max(FadeDuration, 0.01f);
+
+	if (BaseAudioComp)
+	{
+		BaseAudioComp->FadeOut(ClampedDuration, 0.0f);
+	}
+
+	for (TObjectPtr<UAudioComponent>& ComboComp : ComboAudioComps)
+	{
+		if (ComboComp)
+		{
+			ComboComp->FadeOut(ClampedDuration, 0.0f);
+		}
+	}
+
+	for (TPair<FName, TObjectPtr<UAudioComponent>>& Pair : ArmeAudioComps)
+	{
+		if (Pair.Value)
+		{
+			Pair.Value->FadeOut(ClampedDuration, 0.0f);
+		}
+	}
+}
+
 UAudioComponent* UMusicLayer::CreateAndQueuePiste(USoundBase* Sound, float InitialVolume, const FQuartzQuantizationBoundary& Boundary)
 {
 	if (!Sound || !ClockHandle)

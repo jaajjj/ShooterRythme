@@ -81,6 +81,12 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Music")
 	float GetMusicVolume() const { return MusicVolume; }
+
+	UFUNCTION(BlueprintCallable, Category = "Music")
+	void SetMusicMuffled(bool bMuffled, float CutoffFreq = 300.0f);
+
+	UFUNCTION(BlueprintCallable, Category = "Music")
+	void SetMusicPitch(float NewPitch = 1.0f);
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Music Timing", meta = (ClampMin = "0.0", UIMin = "0.0", ClampMax = "0.5", UIMax = "0.5"))
 	float AudioLatencyOffsetSec = 0.055f;
@@ -115,6 +121,7 @@ private:
 	FName ArmeActiveID = NAME_None;
 	bool bArmeAudible = false;
 	float MusicVolume = 0.8f;
+	bool bIsMuffled = false;
 
 	FTimerHandle DetuneTimerHandle;
 	FTimerHandle BeatLatencyTimerHandle;

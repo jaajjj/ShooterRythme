@@ -4,6 +4,7 @@
 #include "Character/FinalProjectCharacter.h"
 #include "AIController.h"
 #include "DetourCrowdAIController.h"
+#include "FinalProjectGameMode.h"
 #include "Navigation/CrowdFollowingComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/DamageType.h"
@@ -357,10 +358,9 @@ void AEnemyBase::Die()
 		PlayAnimMontage(DeathMontage);
 	}
 
-	// Incrémente le compteur de monstres tués du joueur (+1)
-	if (AFinalProjectCharacter* PlayerChar = Cast<AFinalProjectCharacter>(UGameplayStatics::GetPlayerCharacter(this, 0)))
+	if (AFinalProjectGameMode* GM = GetWorld()->GetAuthGameMode<AFinalProjectGameMode>())
 	{
-		PlayerChar->AddKill();
+		GM->AjouterKill();
 	}
 
 	OnDeathDelegate.Broadcast(this);

@@ -146,6 +146,7 @@ void UMusicLayer::StopTrack()
 	}
 
 	PisteActu = nullptr;
+	bIsMuffled = false;
 }
 
 void UMusicLayer::FadeOutTrack(float FadeDuration)
@@ -198,17 +199,18 @@ UAudioComponent* UMusicLayer::CreateAndQueuePiste(USoundBase* Sound, float Initi
 void UMusicLayer::SetMusicVolume(float NewVolume)
 {
 	MusicVolume = FMath::Clamp(NewVolume, 0.0f, 1.0f);
+	const float EffectiveVolume = MusicVolume * (bIsMuffled ? 0.5f : 1.0f);
 
 	if (BaseAudioComp)
 	{
-		BaseAudioComp->SetVolumeMultiplier(MusicVolume);
+		BaseAudioComp->SetVolumeMultiplier(EffectiveVolume);
 	}
 
 	for (TObjectPtr<UAudioComponent>& ComboComp : ComboAudioComps)
 	{
 		if (ComboComp)
 		{
-			ComboComp->SetVolumeMultiplier(MusicVolume);
+			ComboComp->SetVolumeMultiplier(EffectiveVolume);
 		}
 	}
 
@@ -216,7 +218,68 @@ void UMusicLayer::SetMusicVolume(float NewVolume)
 	{
 		if (Pair.Value)
 		{
-			Pair.Value->SetVolumeMultiplier(MusicVolume);
+			Pair.Value->SetVolumeMultiplier(EffectiveVolume);
+		}
+	}
+}
+
+void UMusicLayer::SetMusicMuffled(bool bMuffled, float CutoffFreq)
+{
+	bIsMuffled = bMuffled;
+
+	if (bMuffled && GetWorld())
+	{
+		GetWorld()->GetTimerManager().ClearTimer(DetuneTimerHandle);
+	}
+
+	const float EffectiveVolume = MusicVolume * (bMuffled ? 0.5f : 1.0f);
+	auto ApplyMuffle = [bMuffled, CutoffFreq, EffectiveVolume](UAudioComponent* Comp)
+	{
+		if (!Comp)
+		{
+			return;
+		}
+		Comp->SetLowPassFilterEnabled(bMuffled);
+		if (bMuffled)
+		{
+			Comp->SetLowPassFilterFrequency(CutoffFreq);
+		}
+		Comp->SetVolumeMultiplier(EffectiveVolume);
+	};
+
+	ApplyMuffle(BaseAudioComp);
+	for (TObjectPtr<UAudioComponent>& ComboComp : ComboAudioComps)
+	{
+		ApplyMuffle(ComboComp);
+	}
+	for (TPair<FName, TObjectPtr<UAudioComponent>>& Pair : ArmeAudioComps)
+	{
+		ApplyMuffle(Pair.Value);
+	}
+}
+
+void UMusicLayer::SetMusicPitch(float NewPitch)
+{
+	const float ClampedPitch = FMath::Clamp(NewPitch, 0.1f, 2.0f);
+
+	if (BaseAudioComp)
+	{
+		BaseAudioComp->SetPitchMultiplier(ClampedPitch);
+	}
+
+	for (TObjectPtr<UAudioComponent>& ComboComp : ComboAudioComps)
+	{
+		if (ComboComp)
+		{
+			ComboComp->SetPitchMultiplier(ClampedPitch);
+		}
+	}
+
+	for (TPair<FName, TObjectPtr<UAudioComponent>>& Pair : ArmeAudioComps)
+	{
+		if (Pair.Value)
+		{
+			Pair.Value->SetPitchMultiplier(ClampedPitch);
 		}
 	}
 }

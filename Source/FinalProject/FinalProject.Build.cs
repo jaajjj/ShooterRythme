@@ -21,7 +21,8 @@ public class FinalProject : ModuleRules
 			"UMG",
 			"Slate",
 			"AudioMixer",
-			"DeveloperSettings"
+			"DeveloperSettings",
+			"Niagara"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] { });

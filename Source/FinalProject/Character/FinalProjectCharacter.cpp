@@ -14,6 +14,12 @@
 #include "Settings/RhythmSettings.h"
 #include "Engine/Engine.h"
 #include "Engine/OverlapResult.h"
+#include "Engine/DamageEvents.h"
+#include "GameFramework/DamageType.h"
+#include "Kismet/GameplayStatics.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraComponent.h"
+#include "DrawDebugHelpers.h"
 
 DEFINE_LOG_CATEGORY(LogTemplateCharacter);
 
@@ -53,7 +59,29 @@ AFinalProjectCharacter::AFinalProjectCharacter()
 	DefaultGroundFriction = GetCharacterMovement()->GroundFriction;
 	DefaultBrakingDeceleration = GetCharacterMovement()->BrakingDecelerationWalking;
 	DefaultMaxWalkSpeedCrouched = GetCharacterMovement()->MaxWalkSpeedCrouched;
-	
+
+	// Configuration par défaut des 3 instruments (modifiable dans BP_FinalProjectCharacter)
+	GuitarAttack.BaseDamage = 25.0f;
+	GuitarAttack.DamagePercentPerCombo = 0.05f;
+	GuitarAttack.Range = 800.0f;
+	GuitarAttack.RadiusOrHalfAngle = 35.0f; // Demi-angle du cône (degrés)
+	GuitarAttack.NoteColor = FLinearColor(1.0f, 0.4f, 0.0f, 1.0f); // Orange
+	GuitarAttack.VfxForwardOffset = 80.0f;
+
+	TrumpetAttack.BaseDamage = 35.0f;
+	TrumpetAttack.DamagePercentPerCombo = 0.05f;
+	TrumpetAttack.Range = 2000.0f;
+	TrumpetAttack.RadiusOrHalfAngle = 80.0f; // Rayon de la ligne (cm)
+	TrumpetAttack.NoteColor = FLinearColor(1.0f, 0.85f, 0.0f, 1.0f); // Jaune
+	TrumpetAttack.VfxForwardOffset = 80.0f;
+
+	PianoAttack.BaseDamage = 40.0f;
+	PianoAttack.DamagePercentPerCombo = 0.05f;
+	PianoAttack.Range = 450.0f;
+	PianoAttack.RadiusOrHalfAngle = 450.0f; // Rayon autour du joueur (cm)
+	PianoAttack.NoteColor = FLinearColor(0.05f, 0.45f, 1.0f, 1.0f); // Bleu
+	PianoAttack.VfxForwardOffset = 0.0f;
+
 	PrimaryActorTick.bCanEverTick = true;
 }
 
@@ -78,6 +106,9 @@ void AFinalProjectCharacter::BeginPlay()
 	{
 		Music->OnBeat.AddDynamic(this, &AFinalProjectCharacter::OnMusicBeatReceived);
 	}
+
+	// Équipe l'arme par défaut (Guitare) au lancement
+	ChangerArme(DefaultWeaponID);
 }
 
 void AFinalProjectCharacter::Tick(float DeltaSeconds)
@@ -239,10 +270,17 @@ void AFinalProjectCharacter::DoFire()
 	if (Music->IsOnBeat(BeatToleranceSec))
 	{
 		GM->AjouterCombo();
+		const int32 CurrentCombo = GM->GetCombo();
+
+		if (CurrentCombo >= GM->GetSeuilArme())
+		{
+			PerformWeaponAttack(CurrentCombo);
+		}
+
 		//debug
 		if (GEngine)
 		{
-			const FString Msg = FString::Printf(TEXT("ON BEAT (%+.0f ms) | Combo : %d"), OffsetMs, GM->GetCombo());
+			const FString Msg = FString::Printf(TEXT("ON BEAT (%+.0f ms) | Combo : %d"), OffsetMs, CurrentCombo);
 			GEngine->AddOnScreenDebugMessage(1, 1.5f, FColor::Green, Msg);
 		}
 	}
@@ -273,6 +311,8 @@ void AFinalProjectCharacter::OnMusicBeatReceived(int32 Bar, int32 Beat)
 
 void AFinalProjectCharacter::ChangerArme(FName WeaponID)
 {
+	CurrentWeaponID = WeaponID;
+
 	if (UMusicLayer* Music = GetWorld()->GetSubsystem<UMusicLayer>())
 	{
 		Music->SetActivePisteArme(WeaponID, 0.15f);
@@ -281,6 +321,210 @@ void AFinalProjectCharacter::ChangerArme(FName WeaponID)
 		{
 			const FString Msg = FString::Printf(TEXT("ARME ACTIVE : %s"), *WeaponID.ToString());
 			GEngine->AddOnScreenDebugMessage(3, 2.0f, FColor::Yellow, Msg);
+		}
+	}
+}
+
+const FWeaponAttackConfig& AFinalProjectCharacter::GetWeaponAttackConfig(FName WeaponID) const
+{
+	if (WeaponID == TEXT("trumpet"))
+	{
+		return TrumpetAttack;
+	}
+	if (WeaponID == TEXT("piano"))
+	{
+		return PianoAttack;
+	}
+	return GuitarAttack;
+}
+
+void AFinalProjectCharacter::PerformWeaponAttack(int32 CurrentCombo)
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+
+	const FWeaponAttackConfig& Config = GetWeaponAttackConfig(CurrentWeaponID);
+	const float FinalDamage = Config.BaseDamage * (1.0f + static_cast<float>(CurrentCombo) * Config.DamagePercentPerCombo);
+
+	FVector AimOrigin = GetActorLocation();
+	FVector AimDir = GetActorForwardVector();
+	FRotator AimRot = GetActorRotation();
+
+	if (FirstPersonCameraComponent)
+	{
+		AimOrigin = FirstPersonCameraComponent->GetComponentLocation();
+		AimDir = FirstPersonCameraComponent->GetForwardVector();
+		AimRot = FirstPersonCameraComponent->GetComponentRotation();
+	}
+
+	const FVector PlayerLoc = GetActorLocation();
+	FCollisionQueryParams QueryParams;
+	QueryParams.AddIgnoredActor(this);
+
+	TSet<AActor*> HitTargets;
+
+	if (CurrentWeaponID == TEXT("trumpet"))
+	{
+		// Attaque linéaire longue portée : touche tous les ennemis dans la ligne
+		FVector EndPoint = AimOrigin + AimDir * Config.Range;
+
+		FHitResult WallHit;
+		if (World->LineTraceSingleByChannel(WallHit, AimOrigin, EndPoint, ECC_WorldStatic, QueryParams))
+		{
+			EndPoint = WallHit.ImpactPoint;
+		}
+
+		const float EffectiveLength = FMath::Max(1.0f, FVector::Dist(AimOrigin, EndPoint));
+		const FVector BoxCenter = AimOrigin + AimDir * (EffectiveLength * 0.5f);
+		const FVector BoxHalfExtent(EffectiveLength * 0.5f, Config.RadiusOrHalfAngle, Config.RadiusOrHalfAngle);
+
+		TArray<FOverlapResult> Overlaps;
+		if (World->OverlapMultiByChannel(Overlaps, BoxCenter, AimRot.Quaternion(), ECC_Pawn, FCollisionShape::MakeBox(BoxHalfExtent), QueryParams))
+		{
+			for (const FOverlapResult& Overlap : Overlaps)
+			{
+				AActor* HitActor = Overlap.GetActor();
+				if (HitActor && HitActor != this && HitActor->IsA<APawn>())
+				{
+					FVector TargetLoc = HitActor->GetActorLocation();
+					float EnemyRadius = 0.0f;
+					float EnemyHalfHeight = 0.0f;
+
+					if (const ACharacter* EnemyChar = Cast<ACharacter>(HitActor))
+					{
+						if (const UCapsuleComponent* Cap = EnemyChar->GetCapsuleComponent())
+						{
+							EnemyRadius = Cap->GetScaledCapsuleRadius();
+							EnemyHalfHeight = Cap->GetScaledCapsuleHalfHeight();
+						}
+					}
+
+					// Projette sur la ligne et tolère la hauteur de la capsule de l'ennemi
+					const FVector ClosestOnBeam = FMath::ClosestPointOnSegment(TargetLoc, AimOrigin, EndPoint);
+					TargetLoc.Z = FMath::Clamp(ClosestOnBeam.Z, TargetLoc.Z - EnemyHalfHeight, TargetLoc.Z + EnemyHalfHeight);
+
+					if (FVector::Dist(ClosestOnBeam, TargetLoc) <= Config.RadiusOrHalfAngle + EnemyRadius)
+					{
+						HitTargets.Add(HitActor);
+					}
+				}
+			}
+		}
+
+		if (bDrawAttackDebug)
+		{
+			DrawDebugCylinder(World, AimOrigin, EndPoint, Config.RadiusOrHalfAngle, 12, Config.NoteColor.ToFColor(true), false, 0.4f, 0, 2.0f);
+		}
+	}
+	else if (CurrentWeaponID == TEXT("piano"))
+	{
+		// Attaque circulaire autour du joueur (360°) à portée réduite
+		TArray<FOverlapResult> Overlaps;
+		if (World->OverlapMultiByChannel(Overlaps, PlayerLoc, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(Config.Range), QueryParams))
+		{
+			for (const FOverlapResult& Overlap : Overlaps)
+			{
+				AActor* HitActor = Overlap.GetActor();
+				if (HitActor && HitActor != this && HitActor->IsA<APawn>())
+				{
+					HitTargets.Add(HitActor);
+				}
+			}
+		}
+
+		if (bDrawAttackDebug)
+		{
+			DrawDebugSphere(World, PlayerLoc, Config.Range, 24, Config.NoteColor.ToFColor(true), false, 0.4f, 0, 2.0f);
+		}
+	}
+	else
+	{
+		// Guitare (défaut) : attaque en cône (étroit près du joueur, s'élargit à portée moyenne)
+		TArray<FOverlapResult> Overlaps;
+		if (World->OverlapMultiByChannel(Overlaps, AimOrigin, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(Config.Range), QueryParams))
+		{
+			const float HalfAngleRad = FMath::DegreesToRadians(FMath::Clamp(Config.RadiusOrHalfAngle, 1.0f, 89.0f));
+			const float CosHalfAngle = FMath::Cos(HalfAngleRad);
+
+			for (const FOverlapResult& Overlap : Overlaps)
+			{
+				AActor* HitActor = Overlap.GetActor();
+				if (HitActor && HitActor != this && HitActor->IsA<APawn>())
+				{
+					FVector TargetLoc = HitActor->GetActorLocation();
+					float EnemyHalfHeight = 0.0f;
+
+					if (const ACharacter* EnemyChar = Cast<ACharacter>(HitActor))
+					{
+						if (const UCapsuleComponent* Cap = EnemyChar->GetCapsuleComponent())
+						{
+							EnemyHalfHeight = Cap->GetScaledCapsuleHalfHeight();
+						}
+					}
+
+					// Ajuste la hauteur cible dans la capsule ennemie par rapport au rayon de visée
+					const float ProjAlongAim = FMath::Max(0.0f, FVector::DotProduct(TargetLoc - AimOrigin, AimDir));
+					const float AimZAtEnemy = AimOrigin.Z + AimDir.Z * ProjAlongAim;
+					TargetLoc.Z = FMath::Clamp(AimZAtEnemy, TargetLoc.Z - EnemyHalfHeight, TargetLoc.Z + EnemyHalfHeight);
+
+					const FVector ToEnemy = TargetLoc - AimOrigin;
+					const float Dist = ToEnemy.Size();
+					if (Dist > KINDA_SMALL_NUMBER && Dist <= Config.Range)
+					{
+						const float Dot = FVector::DotProduct(AimDir, ToEnemy / Dist);
+						if (Dot >= CosHalfAngle)
+						{
+							HitTargets.Add(HitActor);
+						}
+					}
+				}
+			}
+		}
+
+		if (bDrawAttackDebug)
+		{
+			const float HalfAngleRad = FMath::DegreesToRadians(FMath::Clamp(Config.RadiusOrHalfAngle, 1.0f, 89.0f));
+			DrawDebugCone(World, AimOrigin, AimDir, Config.Range, HalfAngleRad, HalfAngleRad, 16, Config.NoteColor.ToFColor(true), false, 0.4f, 0, 2.0f);
+		}
+	}
+
+	// Applique les dégâts à tous les ennemis dans la zone
+	for (AActor* Target : HitTargets)
+	{
+		UGameplayStatics::ApplyDamage(
+			Target,
+			FinalDamage,
+			GetController(),
+			this,
+			UDamageType::StaticClass()
+		);
+	}
+
+	// Spawne le système Niagara configuré avec la couleur et les dimensions de l'arme
+	if (Config.NiagaraVFX)
+	{
+		const bool bIsCircular = (CurrentWeaponID == TEXT("piano"));
+		const FVector VfxLoc = bIsCircular ? PlayerLoc : (AimOrigin + AimDir * Config.VfxForwardOffset);
+		const FRotator VfxRot = bIsCircular ? FRotator::ZeroRotator : AimRot;
+
+		if (UNiagaraComponent* NiagaraComp = UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+			World,
+			Config.NiagaraVFX,
+			VfxLoc,
+			VfxRot,
+			FVector::OneVector,
+			true,
+			false,
+			ENCPoolMethod::None,
+			true))
+		{
+			NiagaraComp->SetVariableLinearColor(FName("User.NoteColor"), Config.NoteColor);
+			NiagaraComp->SetVariableFloat(FName("User.Range"), Config.Range);
+			NiagaraComp->SetVariableFloat(FName("User.AngleOrRadius"), Config.RadiusOrHalfAngle);
+			NiagaraComp->Activate(true);
 		}
 	}
 }
@@ -440,10 +684,15 @@ float AFinalProjectCharacter::TakeDamage(float DamageAmount, struct FDamageEvent
 	CurrentHealth = FMath::Clamp(CurrentHealth - ActualDamage, 0.0f, MaxHealth);
 	//debug
 	UE_LOG(LogTemplateCharacter, Log, TEXT("Player took %f damage, CurrentHealth: %f"), ActualDamage, CurrentHealth);
-	//debug
-	if (CurrentHealth <= 0.0f)
+	if (CurrentHealth <= 0.0f && !bIsDead)
 	{
+		bIsDead = true;
 		UE_LOG(LogTemplateCharacter, Warning, TEXT("Player is DEAD!"));
+		if (AFinalProjectGameMode* GM = GetWorld()->GetAuthGameMode<AFinalProjectGameMode>())
+		{
+			GM->ArreterTimerSurvie();
+		}
+		OnPlayerDeath();
 	}
 
 	return ActualDamage;

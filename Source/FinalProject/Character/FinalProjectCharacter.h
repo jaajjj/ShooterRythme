@@ -11,10 +11,45 @@ class UInputComponent;
 class USkeletalMeshComponent;
 class UCameraComponent;
 class UInputAction;
+class UNiagaraSystem;
 struct FInputActionValue;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnPlayerShootRhythm, float, OffsetMs, float, ToleranceMaxMs);
+
+USTRUCT(BlueprintType)
+struct FWeaponAttackConfig
+{
+	GENERATED_BODY()
+
+	// Dégâts de base avant bonus de combo
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat", meta = (ClampMin = "0.0"))
+	float BaseDamage = 25.0f;
+
+	// Bonus en pourcentage ajouté par combo (ex: 0.05 = +5% par combo)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat", meta = (ClampMin = "0.0"))
+	float DamagePercentPerCombo = 0.05f;
+
+	// Portée de l'attaque (cm)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Zone", meta = (ClampMin = "10.0"))
+	float Range = 800.0f;
+
+	// Guitare : demi-angle du cône (degrés) | Trompette : rayon de la ligne (cm) | Piano : ignoré (utilise Range)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Zone", meta = (ClampMin = "1.0"))
+	float RadiusOrHalfAngle = 35.0f;
+
+	// Couleur transmise au système Niagara (User.NoteColor)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VFX")
+	FLinearColor NoteColor = FLinearColor(1.0f, 0.45f, 0.0f, 1.0f);
+
+	// Système Niagara de notes de musique à jouer pour cette arme
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VFX")
+	TObjectPtr<UNiagaraSystem> NiagaraVFX = nullptr;
+
+	// Décalage vers l'avant pour l'apparition du VFX (cm)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VFX")
+	float VfxForwardOffset = 80.0f;
+};
 
 UCLASS(abstract)
 class AFinalProjectCharacter : public ACharacter
@@ -108,6 +143,12 @@ public:
 
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Health")
+	bool bIsDead = false;
+
+	UFUNCTION(BlueprintImplementableEvent, Category = "Health")
+	void OnPlayerDeath();
+	
 	UPROPERTY(BlueprintAssignable, Category = "Rhythm")
 	FOnPlayerShootRhythm OnPlayerShoot;
 	
@@ -210,10 +251,32 @@ public:
 	void AddKill() { ++KillCount; }
 
 	//instruments et changement d'arme
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Weapons")
+	FName DefaultWeaponID = TEXT("guitar");
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat|Weapons")
+	FName CurrentWeaponID = TEXT("guitar");
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Weapons")
+	FWeaponAttackConfig GuitarAttack;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Weapons")
+	FWeaponAttackConfig TrumpetAttack;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Weapons")
+	FWeaponAttackConfig PianoAttack;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Debug")
+	bool bDrawAttackDebug = false;
+
 	void ChangerArme(FName WeaponID);
 	void SelectGuitar()  { ChangerArme(TEXT("guitar")); }
 	void SelectTrumpet() { ChangerArme(TEXT("trumpet")); }
 	void SelectPiano()   { ChangerArme(TEXT("piano")); }
+
+protected:
+	void PerformWeaponAttack(int32 CurrentCombo);
+	const FWeaponAttackConfig& GetWeaponAttackConfig(FName WeaponID) const;
 
 protected:
 

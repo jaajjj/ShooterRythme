@@ -6,9 +6,32 @@ AFinalProjectGameMode::AFinalProjectGameMode()
 {
 }
 
+void AFinalProjectGameMode::BeginPlay()
+{
+	Super::BeginPlay();
+	TimeSurvived = 0;
+	//inc TimeSurvived de 1 chaque seconde
+	GetWorldTimerManager().SetTimer(SurvivalTimerHandle, this, &AFinalProjectGameMode::IncrementerTemps, 1.0f, true);
+}
+
+void AFinalProjectGameMode::IncrementerTemps()
+{
+	++TimeSurvived;
+}
+
+void AFinalProjectGameMode::ArreterTimerSurvie()
+{
+	GetWorldTimerManager().ClearTimer(SurvivalTimerHandle);
+}
+
+
 void AFinalProjectGameMode::AjouterCombo()
 {
 	++Combo;
+	if (Combo > ComboMax)
+	{
+		ComboMax = Combo;
+	}
 	ActualiserPalierAudio();
 }
 

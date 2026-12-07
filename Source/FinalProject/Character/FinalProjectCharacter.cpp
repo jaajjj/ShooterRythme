@@ -17,8 +17,7 @@
 #include "Engine/DamageEvents.h"
 #include "GameFramework/DamageType.h"
 #include "Kismet/GameplayStatics.h"
-#include "NiagaraFunctionLibrary.h"
-#include "NiagaraComponent.h"
+#include "Character/MusicAttackVisual.h"
 #include "DrawDebugHelpers.h"
 
 DEFINE_LOG_CATEGORY(LogTemplateCharacter);
@@ -66,21 +65,30 @@ AFinalProjectCharacter::AFinalProjectCharacter()
 	GuitarAttack.Range = 800.0f;
 	GuitarAttack.RadiusOrHalfAngle = 35.0f; // Demi-angle du cône (degrés)
 	GuitarAttack.NoteColor = FLinearColor(1.0f, 0.4f, 0.0f, 1.0f); // Orange
-	GuitarAttack.VfxForwardOffset = 80.0f;
+	GuitarAttack.NoteCount = 7;
+	GuitarAttack.VisualDuration = 0.35f;
+	GuitarAttack.VfxForwardOffset = 60.0f;
+	GuitarAttack.VfxVerticalOffset = -25.0f;
 
 	TrumpetAttack.BaseDamage = 35.0f;
 	TrumpetAttack.DamagePercentPerCombo = 0.05f;
 	TrumpetAttack.Range = 2000.0f;
 	TrumpetAttack.RadiusOrHalfAngle = 80.0f; // Rayon de la ligne (cm)
 	TrumpetAttack.NoteColor = FLinearColor(1.0f, 0.85f, 0.0f, 1.0f); // Jaune
-	TrumpetAttack.VfxForwardOffset = 80.0f;
+	TrumpetAttack.NoteCount = 6;
+	TrumpetAttack.VisualDuration = 0.32f;
+	TrumpetAttack.VfxForwardOffset = 60.0f;
+	TrumpetAttack.VfxVerticalOffset = -22.0f;
 
 	PianoAttack.BaseDamage = 40.0f;
 	PianoAttack.DamagePercentPerCombo = 0.05f;
 	PianoAttack.Range = 450.0f;
 	PianoAttack.RadiusOrHalfAngle = 450.0f; // Rayon autour du joueur (cm)
 	PianoAttack.NoteColor = FLinearColor(0.05f, 0.45f, 1.0f, 1.0f); // Bleu
+	PianoAttack.NoteCount = 12;
+	PianoAttack.VisualDuration = 0.38f;
 	PianoAttack.VfxForwardOffset = 0.0f;
+	PianoAttack.VfxVerticalOffset = -65.0f;
 
 	PrimaryActorTick.bCanEverTick = true;
 }
@@ -107,7 +115,8 @@ void AFinalProjectCharacter::BeginPlay()
 		Music->OnBeat.AddDynamic(this, &AFinalProjectCharacter::OnMusicBeatReceived);
 	}
 
-	// Équipe l'arme par défaut (Guitare) au lancement
+	// Pré-alloue le pool visuel d'attaques musicales et équipe l'arme par défaut (Guitare)
+	InitAttackVisualPool();
 	ChangerArme(DefaultWeaponID);
 }
 
@@ -365,6 +374,7 @@ void AFinalProjectCharacter::PerformWeaponAttack(int32 CurrentCombo)
 	QueryParams.AddIgnoredActor(this);
 
 	TSet<AActor*> HitTargets;
+	float VisualRange = Config.Range;
 
 	if (CurrentWeaponID == TEXT("trumpet"))
 	{
@@ -378,6 +388,7 @@ void AFinalProjectCharacter::PerformWeaponAttack(int32 CurrentCombo)
 		}
 
 		const float EffectiveLength = FMath::Max(1.0f, FVector::Dist(AimOrigin, EndPoint));
+		VisualRange = EffectiveLength;
 		const FVector BoxCenter = AimOrigin + AimDir * (EffectiveLength * 0.5f);
 		const FVector BoxHalfExtent(EffectiveLength * 0.5f, Config.RadiusOrHalfAngle, Config.RadiusOrHalfAngle);
 
@@ -503,30 +514,96 @@ void AFinalProjectCharacter::PerformWeaponAttack(int32 CurrentCombo)
 		);
 	}
 
-	// Spawne le système Niagara configuré avec la couleur et les dimensions de l'arme
-	if (Config.NiagaraVFX)
+	// Lance le visuel géométrique + notes de musique 3D (Object Pooling)
+	if (AMusicAttackVisual* Visual = GetOrSpawnAttackVisual())
 	{
-		const bool bIsCircular = (CurrentWeaponID == TEXT("piano"));
-		const FVector VfxLoc = bIsCircular ? PlayerLoc : (AimOrigin + AimDir * Config.VfxForwardOffset);
-		const FRotator VfxRot = bIsCircular ? FRotator::ZeroRotator : AimRot;
+		FAttackVisualParams Params;
+		Params.Color = Config.NoteColor;
+		Params.Duration = Config.VisualDuration;
+		Params.NoteCount = Config.NoteCount;
+		Params.NoteMesh = NoteMesh;
+		Params.NoteMaterial = NoteMaterial;
+		Params.WaveMaterial = WaveMaterial;
+		Params.NoteScale = NoteScale;
+		Params.NoteRotationOffset = NoteRotationOffset;
+		Params.BeamThickness = TrumpetBeamThickness;
+		Params.RadiusOrHalfAngle = Config.RadiusOrHalfAngle;
 
-		if (UNiagaraComponent* NiagaraComp = UNiagaraFunctionLibrary::SpawnSystemAtLocation(
-			World,
-			Config.NiagaraVFX,
-			VfxLoc,
-			VfxRot,
-			FVector::OneVector,
-			true,
-			false,
-			ENCPoolMethod::None,
-			true))
+		if (CurrentWeaponID == TEXT("trumpet"))
 		{
-			NiagaraComp->SetVariableLinearColor(FName("User.NoteColor"), Config.NoteColor);
-			NiagaraComp->SetVariableFloat(FName("User.Range"), Config.Range);
-			NiagaraComp->SetVariableFloat(FName("User.AngleOrRadius"), Config.RadiusOrHalfAngle);
-			NiagaraComp->Activate(true);
+			Params.Shape = EAttackVisualShape::Line;
+			const FVector AimTarget = AimOrigin + AimDir * VisualRange;
+			const float SafeForward = FMath::Min(Config.VfxForwardOffset, VisualRange * 0.5f);
+			Params.Origin = AimOrigin + AimDir * SafeForward + FVector(0.0f, 0.0f, Config.VfxVerticalOffset);
+			Params.Rotation = (AimTarget - Params.Origin).Rotation();
+			Params.Range = FMath::Max(20.0f, FVector::Dist(Params.Origin, AimTarget));
+		}
+		else if (CurrentWeaponID == TEXT("piano"))
+		{
+			Params.Shape = EAttackVisualShape::Ring;
+			Params.Origin = PlayerLoc + FVector(0.0f, 0.0f, Config.VfxVerticalOffset);
+			Params.Rotation = FRotator(0.0f, GetActorRotation().Yaw, 0.0f);
+			Params.Range = Config.Range;
+		}
+		else
+		{
+			Params.Shape = EAttackVisualShape::Cone;
+			const FVector AimTarget = AimOrigin + AimDir * Config.Range;
+			Params.Origin = AimOrigin + AimDir * Config.VfxForwardOffset + FVector(0.0f, 0.0f, Config.VfxVerticalOffset);
+			Params.Rotation = (AimTarget - Params.Origin).Rotation();
+			Params.Range = FMath::Max(40.0f, Config.Range - Config.VfxForwardOffset);
+		}
+
+		Visual->ActivateVisual(Params);
+	}
+}
+
+void AFinalProjectCharacter::InitAttackVisualPool()
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.Owner = this;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	for (int32 i = 0; i < AttackVisualPoolSize; ++i)
+	{
+		if (AMusicAttackVisual* Visual = World->SpawnActor<AMusicAttackVisual>(AMusicAttackVisual::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams))
+		{
+			Visual->DeactivateToPool();
+			AttackVisualPool.Add(Visual);
 		}
 	}
+}
+
+AMusicAttackVisual* AFinalProjectCharacter::GetOrSpawnAttackVisual()
+{
+	for (AMusicAttackVisual* Visual : AttackVisualPool)
+	{
+		if (IsValid(Visual) && !Visual->IsVisualActive())
+		{
+			return Visual;
+		}
+	}
+
+	if (UWorld* World = GetWorld())
+	{
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.Owner = this;
+		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+		if (AMusicAttackVisual* NewVisual = World->SpawnActor<AMusicAttackVisual>(AMusicAttackVisual::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams))
+		{
+			AttackVisualPool.Add(NewVisual);
+			return NewVisual;
+		}
+	}
+
+	return nullptr;
 }
 
 void AFinalProjectCharacter::StartSprint()

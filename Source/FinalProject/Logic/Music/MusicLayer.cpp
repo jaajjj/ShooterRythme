@@ -23,10 +23,17 @@ void UMusicLayer::Initialize(FSubsystemCollectionBase& Collection)
 		AudioLatencyOffsetSec = FMath::Clamp(Settings->AudioLatencyOffsetSec, 0.0f, 0.5f);
 		MusicVolume = FMath::Clamp(Settings->MusicVolume, 0.0f, 1.0f);
 	}
+
+	PauseTickerHandle = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &UMusicLayer::TickWhilePaused));
 }
 
 void UMusicLayer::Deinitialize()
 {
+	if (PauseTickerHandle.IsValid())
+	{
+		FTSTicker::GetCoreTicker().RemoveTicker(PauseTickerHandle);
+		PauseTickerHandle.Reset();
+	}
 	StopTrack();
 	Super::Deinitialize();
 }
@@ -147,6 +154,7 @@ void UMusicLayer::StopTrack()
 
 	PisteActu = nullptr;
 	bIsMuffled = false;
+	bWasPausedLastTick = false;
 }
 
 void UMusicLayer::FadeOutTrack(float FadeDuration)
@@ -445,4 +453,42 @@ float UMusicLayer::GetBeatOffsetMs() const
 		return TimeSinceLastBeat * 1000.0f;
 	}
 	return -TimeToNextBeat * 1000.0f;
+}
+
+bool UMusicLayer::TickWhilePaused(float DeltaTime)
+{
+	UWorld* World = GetWorld();
+	if (!World || !ClockHandle || !World->IsPaused() || BeatDurationSeconds <= 0.0001f)
+	{
+		bWasPausedLastTick = false;
+		return true;
+	}
+
+	const double Now = FPlatformTime::Seconds();
+	if (!bWasPausedLastTick)
+	{
+		bWasPausedLastTick = true;
+		const double ElapsedSinceBeat = GetTimeSinceLastBeat();
+		const double Remaining = FMath::Max(0.0, static_cast<double>(BeatDurationSeconds) - ElapsedSinceBeat);
+		NextPausedBeatRealTime = Now + Remaining;
+		LastPausedLatencyOffset = AudioLatencyOffsetSec;
+	}
+
+	//décale le prochain beat si la latence change pendant la pause
+	if (!FMath::IsNearlyEqual(AudioLatencyOffsetSec, LastPausedLatencyOffset))
+	{
+		NextPausedBeatRealTime += static_cast<double>(AudioLatencyOffsetSec - LastPausedLatencyOffset);
+		LastPausedLatencyOffset = AudioLatencyOffsetSec;
+	}
+
+	if (Now >= NextPausedBeatRealTime)
+	{
+		while (NextPausedBeatRealTime <= Now)
+		{
+			NextPausedBeatRealTime += static_cast<double>(BeatDurationSeconds);
+		}
+		OnBeat.Broadcast(0, 0);
+	}
+
+	return true;
 }

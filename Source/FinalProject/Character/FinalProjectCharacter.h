@@ -11,7 +11,9 @@ class UInputComponent;
 class USkeletalMeshComponent;
 class UCameraComponent;
 class UInputAction;
-class UNiagaraSystem;
+class UStaticMesh;
+class UMaterialInterface;
+class AMusicAttackVisual;
 struct FInputActionValue;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
@@ -38,17 +40,25 @@ struct FWeaponAttackConfig
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Zone", meta = (ClampMin = "1.0"))
 	float RadiusOrHalfAngle = 35.0f;
 
-	// Couleur transmise au système Niagara (User.NoteColor)
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VFX")
+	// Couleur de l'onde et des notes de musique
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Visual")
 	FLinearColor NoteColor = FLinearColor(1.0f, 0.45f, 0.0f, 1.0f);
 
-	// Système Niagara de notes de musique à jouer pour cette arme
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VFX")
-	TObjectPtr<UNiagaraSystem> NiagaraVFX = nullptr;
+	// Nombre de notes de musique projetées dans la zone
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Visual", meta = (ClampMin = "0", ClampMax = "24"))
+	int32 NoteCount = 7;
 
-	// Décalage vers l'avant pour l'apparition du VFX (cm)
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VFX")
-	float VfxForwardOffset = 80.0f;
+	// Durée de l'effet visuel en secondes
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Visual", meta = (ClampMin = "0.08"))
+	float VisualDuration = 0.35f;
+
+	// Décalage vers l'avant pour le point de départ de l'onde (cm)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Visual")
+	float VfxForwardOffset = 60.0f;
+
+	// Décalage vertical du point de départ (cm, négatif = sous la caméra)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Visual")
+	float VfxVerticalOffset = -25.0f;
 };
 
 UCLASS(abstract)
@@ -266,6 +276,30 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Weapons")
 	FWeaponAttackConfig PianoAttack;
 
+	// --- Visuel des attaques (Onde géométrique + Notes 3D) ---
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Visual")
+	TObjectPtr<UStaticMesh> NoteMesh = nullptr;
+
+	// Optionnel : matériau pour les notes (doit idéalement avoir un paramètre Vector "NoteColor")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Visual")
+	TObjectPtr<UMaterialInterface> NoteMaterial = nullptr;
+
+	// Optionnel : matériau pour le faisceau / cône / anneau (doit idéalement avoir "NoteColor" et "Opacity")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Visual")
+	TObjectPtr<UMaterialInterface> WaveMaterial = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Visual", meta = (ClampMin = "0.001"))
+	float NoteScale = 0.035f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Visual")
+	FRotator NoteRotationOffset = FRotator(0.0f, 90.0f, 0.0f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Visual", meta = (ClampMin = "2.0"))
+	float TrumpetBeamThickness = 10.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Visual", meta = (ClampMin = "1", ClampMax = "20"))
+	int32 AttackVisualPoolSize = 6;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Debug")
 	bool bDrawAttackDebug = false;
 
@@ -277,6 +311,11 @@ public:
 protected:
 	void PerformWeaponAttack(int32 CurrentCombo);
 	const FWeaponAttackConfig& GetWeaponAttackConfig(FName WeaponID) const;
+	void InitAttackVisualPool();
+	AMusicAttackVisual* GetOrSpawnAttackVisual();
+
+	UPROPERTY()
+	TArray<TObjectPtr<AMusicAttackVisual>> AttackVisualPool;
 
 protected:
 

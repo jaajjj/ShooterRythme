@@ -22,7 +22,7 @@ public class FinalProject : ModuleRules
 			"Slate",
 			"AudioMixer",
 			"DeveloperSettings",
-			"Niagara"
+			"ProceduralMeshComponent"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] { });

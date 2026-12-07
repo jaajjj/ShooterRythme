@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Sound/QuartzQuantizationUtilities.h"
+#include "Containers/Ticker.h"
 #include "MusicLayer.generated.h"
 
 class UMusicDataAsset;
@@ -127,4 +128,10 @@ private:
 	FTimerHandle BeatLatencyTimerHandle;
 	double LastBeatWorldTime = 0.0;
 	float BeatDurationSeconds = 0.5f;
+
+	bool TickWhilePaused(float DeltaTime);
+	FTSTicker::FDelegateHandle PauseTickerHandle;
+	bool bWasPausedLastTick = false;
+	double NextPausedBeatRealTime = 0.0;
+	float LastPausedLatencyOffset = 0.055f;
 };

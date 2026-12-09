@@ -53,7 +53,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Music")
 	void HandleRateNote();
 
-	//true si player tape au bon moment (avec tolerence)
+	//true si le joueur tape au bon moment (avec tolérance)
 	UFUNCTION(BlueprintPure, Category = "Music Timing")
 	bool IsOnBeat(float ToleranceSec = 0.12f) const;
 	
@@ -88,7 +88,10 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Music")
 	void SetMusicPitch(float NewPitch = 1.0f);
-	
+
+	UFUNCTION(BlueprintCallable, Category = "Music")
+	void SetTimeScale(float Scale = 1.0f);
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Music Timing", meta = (ClampMin = "0.0", UIMin = "0.0", ClampMax = "0.5", UIMax = "0.5"))
 	float AudioLatencyOffsetSec = 0.055f;
 

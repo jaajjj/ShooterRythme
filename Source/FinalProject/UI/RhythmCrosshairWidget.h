@@ -20,16 +20,16 @@ public:
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
-
+	
 	//joue l'animation de pulsation passive du tempo
 	UFUNCTION(BlueprintCallable, Category = "Rhythm Animations")
 	void PlayBeatPulse();
 
-	//joue l'animation de tir réussi (effet de morsure + onde de choc)
+	//joue l'animation de tir réussi
 	UFUNCTION(BlueprintCallable, Category = "Rhythm Animations")
 	void PlayHitSuccess();
 
-	//joue l'animation de tir raté (secousse rouge punitive)
+	//joue l'animation de tir raté
 	UFUNCTION(BlueprintCallable, Category = "Rhythm Animations")
 	void PlayHitMiss();
 

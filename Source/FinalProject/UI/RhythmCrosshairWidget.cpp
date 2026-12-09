@@ -200,7 +200,6 @@ void URhythmCrosshairWidget::NativeTick(const FGeometry& MyGeometry, float InDel
 
 		if (bVisible)
 		{
-			//SetRenderTranslation et RenderScale pour un déplacement GPU pur et fluide
 			if (PoolTicksGauche.IsValidIndex(i) && PoolTicksGauche[i])
 			{
 				PoolTicksGauche[i]->SetVisibility(ESlateVisibility::HitTestInvisible);
@@ -316,7 +315,7 @@ void URhythmCrosshairWidget::CalculateTickFull(int32 NoteIndex, float InDistance
 			//l'échelle rétrécit progressivement pour montrer que la note s'épuise (1.0 -> 0.75)
 			OutScale = FMath::Lerp(1.0f, 0.75f, FMath::Clamp(LateTime / LateToleranceSec, 0.0f, 1.0f));
 
-			//effet braise/extinction universel : assombrissement, perte d'éclat et nuance rouge avertissement
+			//assombrit la note et la teinte en rouge
 			const float LateFactor = FMath::Clamp(LateTime / LateToleranceSec, 0.0f, 1.0f);
 			const float Luminance = (CouleurActuelle.R * 0.3f) + (CouleurActuelle.G * 0.59f) + (CouleurActuelle.B * 0.11f);
 			const FLinearColor DimmedColor = FLinearColor(Luminance * 0.4f, Luminance * 0.4f, Luminance * 0.4f, CouleurActuelle.A);

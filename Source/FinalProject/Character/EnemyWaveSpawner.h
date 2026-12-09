@@ -13,11 +13,11 @@ USTRUCT(BlueprintType)
 struct FEnemyTierConfig
 {
 	GENERATED_BODY()
-
+	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy")
 	FString EnemyName = TEXT("Monstre");
 
-	// Le DataAsset du monstre )
+	// Le DataAsset du monstre
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy")
 	TObjectPtr<UEnemyDataAsset> EnemyData;
 

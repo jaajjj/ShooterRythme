@@ -116,8 +116,8 @@ void AEnemyWaveSpawner::InitializePool()
 		}
 	}
 
-	// Dégripper la collision entre ennemis : les ennemis s'ignorent physiquement lors de leurs déplacements
-	// tout en bloquant fermement le joueur et le décor. L'évitement Detour Crowd et RVO gèrent leur espacement.
+	// Dégripper la collision entre ennemis 
+	// tout en bloquant le joueur et le décor avec évitement Detour Crowd 
 	for (int32 i = 0; i < InactivePool.Num(); ++i)
 	{
 		for (int32 j = i + 1; j < InactivePool.Num(); ++j)
@@ -131,54 +131,54 @@ void AEnemyWaveSpawner::InitializePool()
 	}
 }
 
-AEnemyBase* AEnemyWaveSpawner::GetOrCreateEnemyFromPool()
-{
-	while (InactivePool.Num() > 0)
+	AEnemyBase* AEnemyWaveSpawner::GetOrCreateEnemyFromPool()
 	{
-		AEnemyBase* Candidate = InactivePool.Pop();
-		if (IsValid(Candidate) && !ActiveEnemies.Contains(Candidate))
+		while (InactivePool.Num() > 0)
 		{
-			InactivePool.Remove(Candidate);
-			return Candidate;
+			AEnemyBase* Candidate = InactivePool.Pop();
+			if (IsValid(Candidate) && !ActiveEnemies.Contains(Candidate))
+			{
+				InactivePool.Remove(Candidate);
+				return Candidate;
+			}
 		}
-	}
 
-	UWorld* World = GetWorld();
-	if (World && EnemyBaseClass)
-	{
-		FActorSpawnParameters SpawnParams;
-		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-
-		AEnemyBase* NewEnemy = World->SpawnActor<AEnemyBase>(EnemyBaseClass, FVector(0.0f, 0.0f, -10000.0f), FRotator::ZeroRotator, SpawnParams);
-		if (NewEnemy)
+		UWorld* World = GetWorld();
+		if (World && EnemyBaseClass)
 		{
-			NewEnemy->bIsPooled = true;
-			NewEnemy->OnDeathDelegate.AddDynamic(this, &AEnemyWaveSpawner::OnEnemyDied);
-			NewEnemy->OnDeactivatedDelegate.AddDynamic(this, &AEnemyWaveSpawner::OnEnemyDeactivated);
+			FActorSpawnParameters SpawnParams;
+			SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-			for (AEnemyBase* Existing : ActiveEnemies)
+			AEnemyBase* NewEnemy = World->SpawnActor<AEnemyBase>(EnemyBaseClass, FVector(0.0f, 0.0f, -10000.0f), FRotator::ZeroRotator, SpawnParams);
+			if (NewEnemy)
 			{
-				if (Existing)
-				{
-					NewEnemy->GetCapsuleComponent()->IgnoreActorWhenMoving(Existing, true);
-					Existing->GetCapsuleComponent()->IgnoreActorWhenMoving(NewEnemy, true);
-				}
-			}
-			for (AEnemyBase* Existing : InactivePool)
-			{
-				if (Existing)
-				{
-					NewEnemy->GetCapsuleComponent()->IgnoreActorWhenMoving(Existing, true);
-					Existing->GetCapsuleComponent()->IgnoreActorWhenMoving(NewEnemy, true);
-				}
-			}
+				NewEnemy->bIsPooled = true;
+				NewEnemy->OnDeathDelegate.AddDynamic(this, &AEnemyWaveSpawner::OnEnemyDied);
+				NewEnemy->OnDeactivatedDelegate.AddDynamic(this, &AEnemyWaveSpawner::OnEnemyDeactivated);
 
-			return NewEnemy;
+				for (AEnemyBase* Existing : ActiveEnemies)
+				{
+					if (Existing)
+					{
+						NewEnemy->GetCapsuleComponent()->IgnoreActorWhenMoving(Existing, true);
+						Existing->GetCapsuleComponent()->IgnoreActorWhenMoving(NewEnemy, true);
+					}
+				}
+				for (AEnemyBase* Existing : InactivePool)
+				{
+					if (Existing)
+					{
+						NewEnemy->GetCapsuleComponent()->IgnoreActorWhenMoving(Existing, true);
+						Existing->GetCapsuleComponent()->IgnoreActorWhenMoving(NewEnemy, true);
+					}
+				}
+
+				return NewEnemy;
+			}
 		}
-	}
 
-	return nullptr;
-}
+		return nullptr;
+	}
 
 void AEnemyWaveSpawner::TriggerSpawnCycle()
 {
@@ -276,7 +276,7 @@ FTransform AEnemyWaveSpawner::CalculateSpawnTransform() const
 			const int32 Index = FMath::RandRange(0, ValidPoints.Num() - 1);
 			FTransform SpawnTrans = ValidPoints[Index]->GetActorTransform();
 			FVector Loc = SpawnTrans.GetLocation();
-			Loc.Z += 15.0f; // Évite que le bas de la capsule ne s'enfonce dans le sol
+			Loc.Z += 15.0f; 
 			SpawnTrans.SetLocation(Loc);
 			return SpawnTrans;
 		}

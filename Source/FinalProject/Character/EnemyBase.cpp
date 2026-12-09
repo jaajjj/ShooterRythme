@@ -11,6 +11,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Animation/AnimInstance.h"
+#include "Animation/AnimMontage.h"
 #include "TimerManager.h"
 #include "Engine/DamageEvents.h"
 
@@ -217,7 +218,7 @@ void AEnemyBase::PerformAttack(AActor* Target)
 				HitDelayTimerHandle,
 				this,
 				&AEnemyBase::DealDamage,
-				AttackHitDelay,
+				AttackHitDelay / CustomTimeDilation,
 				false
 			);
 		}
@@ -233,7 +234,7 @@ void AEnemyBase::PerformAttack(AActor* Target)
 			AttackCooldownTimerHandle,
 			this,
 			&AEnemyBase::ResetAttack,
-			AttackCooldown,
+			AttackCooldown / CustomTimeDilation,
 			false
 		);
 	}
@@ -353,9 +354,12 @@ void AEnemyBase::Die()
 
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
-	if (DeathMontage)
+	if (DeathMontage && PlayAnimMontage(DeathMontage) > 0.0f)
 	{
-		PlayAnimMontage(DeathMontage);
+		if (FAnimMontageInstance* Inst = GetMesh()->GetAnimInstance()->GetActiveInstanceForMontage(DeathMontage))
+		{
+			Inst->bEnableAutoBlendOut = false;
+		}
 	}
 
 	if (AFinalProjectGameMode* GM = GetWorld()->GetAuthGameMode<AFinalProjectGameMode>())
@@ -375,7 +379,7 @@ void AEnemyBase::Die()
 				ReturnToPoolTimerHandle,
 				this,
 				&AEnemyBase::DeactivateToPool,
-				FMath::Max(1.5f, DeathLifeSpan),
+				FMath::Max(1.5f, DeathLifeSpan) / CustomTimeDilation,
 				false
 			);
 		}
@@ -396,7 +400,7 @@ void AEnemyBase::ActivateFromPool(UEnemyDataAsset* InData, const FTransform& Spa
 	// Réinitialise le LifeSpan pour s'assurer qu'Unreal ne détruise jamais cet acteur recyclé
 	SetLifeSpan(0.0f);
 
-	// Annuler tout timer résiduel (notamment l'ancien timer de retour au pool !)
+	// Annuler tout timer résiduel
 	if (GetWorld())
 	{
 		GetWorld()->GetTimerManager().ClearTimer(ChaseTimerHandle);
@@ -415,6 +419,16 @@ void AEnemyBase::ActivateFromPool(UEnemyDataAsset* InData, const FTransform& Spa
 	}
 
 	CurrentHealth = MaxHealth;
+
+	if (const ACharacter* PlayerChar = UGameplayStatics::GetPlayerCharacter(this, 0))
+	{
+		CustomTimeDilation = PlayerChar->CustomTimeDilation;
+	}
+
+	if (UAnimInstance* Anim = GetMesh()->GetAnimInstance())
+	{
+		Anim->StopAllMontages(0.0f);
+	}
 
 	// Réactiver affichage et collisions
 	SetActorHiddenInGame(false);

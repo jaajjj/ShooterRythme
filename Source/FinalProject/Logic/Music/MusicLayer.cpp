@@ -1,5 +1,3 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
 #include "MusicLayer.h"
 #include "MusicDataAsset.h"
 #include "Quartz/QuartzSubsystem.h"
@@ -292,6 +290,25 @@ void UMusicLayer::SetMusicPitch(float NewPitch)
 	}
 }
 
+void UMusicLayer::SetTimeScale(float Scale)
+{
+	if (!PisteActu || !ClockHandle)
+	{
+		return;
+	}
+
+	const float ClampedScale = FMath::Clamp(Scale, 0.1f, 2.0f);
+	const float NewBPM = FMath::Max(PisteActu->BPM * ClampedScale, 1.0f);
+	BeatDurationSeconds = 60.0f / NewBPM;
+	SetMusicPitch(ClampedScale);
+
+	FQuartzQuantizationBoundary Immediate;
+	Immediate.Quantization = EQuartzCommandQuantization::None;
+	FOnQuartzCommandEventBP EmptyDelegate;
+	UQuartzClockHandle* RawClockHandle = ClockHandle.Get();
+	ClockHandle->SetBeatsPerMinute(this, Immediate, EmptyDelegate, RawClockHandle, NewBPM);
+}
+
 void UMusicLayer::SetActivePisteArme(FName WeaponID, float FadeDuration)
 {
 	ArmeActiveID = WeaponID;
@@ -420,7 +437,6 @@ float UMusicLayer::GetTimeSinceLastBeat() const
 		return 0.0f;
 	}
 
-	//LastBeatWorldTime étant calé sur l'impact acoustique réel du son, le temps s'écoule de manière 100% continue et sans saccade
 	const double CurrentTime = GetWorld()->GetTimeSeconds();
 	const double TimeSinceLast = CurrentTime - LastBeatWorldTime;
 	return FMath::Max(0.0f, static_cast<float>(TimeSinceLast));
@@ -444,7 +460,6 @@ float UMusicLayer::GetBeatOffsetMs() const
 		return 0.0f;
 	}
 
-	//soustrait la latence audio au temps actuel pour aligner l'oreille du joueur avec l'horloge
 	const float TimeSinceLastBeat = GetTimeSinceLastBeat();
 	const float TimeToNextBeat = BeatDurationSeconds - TimeSinceLastBeat;
 

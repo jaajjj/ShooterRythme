@@ -18,7 +18,9 @@
 #include "GameFramework/DamageType.h"
 #include "Kismet/GameplayStatics.h"
 #include "Character/MusicAttackVisual.h"
+#include "Character/EnemyBase.h"
 #include "DrawDebugHelpers.h"
+#include "EngineUtils.h"
 
 DEFINE_LOG_CATEGORY(LogTemplateCharacter);
 
@@ -98,6 +100,7 @@ void AFinalProjectCharacter::BeginPlay()
 	Super::BeginPlay();
 
 	CurrentHealth = MaxHealth;
+	SlowMoGauge = SlowMoMaxDuration;
 
 	if (FirstPersonCameraComponent)
 	{
@@ -124,21 +127,14 @@ void AFinalProjectCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
+	UpdateSlowMo(GetWorld()->GetDeltaSeconds());
+
 	if (FirstPersonCameraComponent && FMath::Abs(CurrentFovOffset) > 0.005f)
 	{
 		CurrentFovOffset = FMath::FInterpTo(CurrentFovOffset, 0.0f, DeltaSeconds, FovInterpSpeed);
 		FirstPersonCameraComponent->SetFieldOfView(BaseFOV + CurrentFovOffset);
 		FirstPersonCameraComponent->SetFirstPersonFieldOfView(BaseFirstPersonFOV + CurrentFovOffset);
 	}
-	// if (FirstPersonCameraComponent)
-	// {
-	// 	const float TargetCameraZ = bIsSliding ? SlideCameraZ : NormalCameraZ;
-	// 	CurrentCameraZ = FMath::FInterpTo(CurrentCameraZ, TargetCameraZ, DeltaSeconds, 12.0f);
-	// 	
-	// 	FVector CamLoc = FirstPersonCameraComponent->GetRelativeLocation();
-	// 	CamLoc.Z = CurrentCameraZ;
-	// 	FirstPersonCameraComponent->SetRelativeLocation(CamLoc);
-	// }
 	CurrentSlideRoll = FMath::FInterpTo(CurrentSlideRoll, TargetSlideRoll, DeltaSeconds, 8.0f);
 	if (APlayerController* PC = Cast<APlayerController>(GetController()))
 	{
@@ -198,6 +194,12 @@ void AFinalProjectCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
 			EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Completed, this, &AFinalProjectCharacter::StopSprint);
 		}
 
+		if (SlowMoAction)
+		{
+			EnhancedInputComponent->BindAction(SlowMoAction, ETriggerEvent::Started, this, &AFinalProjectCharacter::StartSlowMo);
+			EnhancedInputComponent->BindAction(SlowMoAction, ETriggerEvent::Completed, this, &AFinalProjectCharacter::StopSlowMo);
+		}
+
 		if (SlideAction)
 		{
 			EnhancedInputComponent->BindAction(SlideAction, ETriggerEvent::Started, this, &AFinalProjectCharacter::StartSlide);
@@ -212,20 +214,14 @@ void AFinalProjectCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
 
 void AFinalProjectCharacter::MoveInput(const FInputActionValue& Value)
 {
-	// get the Vector2D move axis
 	FVector2D MovementVector = Value.Get<FVector2D>();
-
-	// pass the axis values to the move input
 	DoMove(MovementVector.X, MovementVector.Y);
 
 }
 
 void AFinalProjectCharacter::LookInput(const FInputActionValue& Value)
 {
-	// get the Vector2D look axis
 	FVector2D LookAxisVector = Value.Get<FVector2D>();
-
-	// pass the axis values to the aim input
 	DoAim(LookAxisVector.X, LookAxisVector.Y);
 
 }
@@ -234,7 +230,6 @@ void AFinalProjectCharacter::DoAim(float Yaw, float Pitch)
 {
 	if (GetController())
 	{
-		// pass the rotation inputs
 		AddControllerYawInput(Yaw);
 		AddControllerPitchInput(Pitch);
 	}
@@ -244,7 +239,6 @@ void AFinalProjectCharacter::DoMove(float Right, float Forward)
 {
 	if (GetController())
 	{
-		// pass the move inputs
 		AddMovementInput(GetActorRightVector(), Right);
 		AddMovementInput(GetActorForwardVector(), Forward);
 	}
@@ -252,13 +246,11 @@ void AFinalProjectCharacter::DoMove(float Right, float Forward)
 
 void AFinalProjectCharacter::DoJumpStart()
 {
-	// pass Jump to the character
 	Jump();
 }
 
 void AFinalProjectCharacter::DoJumpEnd()
 {
-	// pass StopJumping to the character
 	StopJumping();
 }
 
@@ -275,7 +267,7 @@ void AFinalProjectCharacter::DoFire()
 	const float OffsetMs = Music->GetBeatOffsetMs();
 	OnPlayerShoot.Broadcast(OffsetMs, BeatToleranceSec * 1000.0f);
 
-	//vérifie si le tir tombe dans la fenêtre du beat (0.08s = +-80ms)
+	//vérifie si le tir tombe dans la fenêtre du beat
 	if (Music->IsOnBeat(BeatToleranceSec))
 	{
 		GM->AjouterCombo();
@@ -606,6 +598,52 @@ AMusicAttackVisual* AFinalProjectCharacter::GetOrSpawnAttackVisual()
 	return nullptr;
 }
 
+void AFinalProjectCharacter::UpdateSlowMo(float RealDeltaSeconds)
+{
+	bool bWantSlowMo = false;
+
+	if (SlowMoLockRemaining > 0.0f)
+	{
+		SlowMoLockRemaining = FMath::Max(0.0f, SlowMoLockRemaining - RealDeltaSeconds);
+	}
+	else if (bSlowMoHeld && SlowMoGauge > 0.0f)
+	{
+		SlowMoGauge = FMath::Max(0.0f, SlowMoGauge - RealDeltaSeconds);
+		bWantSlowMo = SlowMoGauge > 0.0f;
+		if (!bWantSlowMo)
+		{
+			SlowMoLockRemaining = SlowMoLockDuration;
+			bSlowMoHeld = false;
+		}
+	}
+	else
+	{
+		SlowMoGauge = FMath::Min(SlowMoMaxDuration, SlowMoGauge + SlowMoRechargePerSec * RealDeltaSeconds);
+	}
+
+	if (bWantSlowMo != bSlowMoActive)
+	{
+		SetSlowMoActive(bWantSlowMo);
+	}
+}
+
+void AFinalProjectCharacter::SetSlowMoActive(bool bActive)
+{
+	bSlowMoActive = bActive;
+	const float MovementScale = bActive ? SlowMoMovementScale : 1.0f;
+	CustomTimeDilation = MovementScale;
+
+	for (TActorIterator<AEnemyBase> It(GetWorld()); It; ++It)
+	{
+		It->CustomTimeDilation = MovementScale;
+	}
+
+	if (UMusicLayer* Music = GetWorld()->GetSubsystem<UMusicLayer>())
+	{
+		Music->SetTimeScale(bActive ? SlowMoMusicScale : 1.0f);
+	}
+}
+
 void AFinalProjectCharacter::StartSprint()
 {
 	bIsSprinting = true;
@@ -675,7 +713,7 @@ void AFinalProjectCharacter::StartSlide()
 		SlideTimerHandle,
 		this,
 		&AFinalProjectCharacter::StopSlide,
-		SlideDuration,
+		SlideDuration / CustomTimeDilation,
 		false
 	);
 }

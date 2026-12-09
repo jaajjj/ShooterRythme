@@ -113,6 +113,9 @@ protected:
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<class UInputAction> SwitchArme3Action;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
+	TObjectPtr<class UInputAction> SlowMoAction;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Music Timing", meta = (ClampMin = "0.01", ClampMax = "0.5"))
 	float BeatToleranceSec = 0.12f;
@@ -217,7 +220,43 @@ public:
 	TSet<TWeakObjectPtr<AActor>> SlidePushedActors;
 
 	void PerformSlideRepulse();
-	
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SlowMo", meta = (ClampMin = "0.05", ClampMax = "1.0"))
+	float SlowMoMovementScale = 0.3f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SlowMo", meta = (ClampMin = "0.1", ClampMax = "1.0"))
+	float SlowMoMusicScale = 0.75f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SlowMo", meta = (ClampMin = "0.1"))
+	float SlowMoMaxDuration = 5.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SlowMo", meta = (ClampMin = "0.0"))
+	float SlowMoRechargePerSec = 0.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SlowMo", meta = (ClampMin = "0.0"))
+	float SlowMoLockDuration = 3.0f;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "SlowMo")
+	float SlowMoGauge = 5.0f;
+
+	UFUNCTION(BlueprintPure, Category = "SlowMo")
+	float GetSlowMoPercent() const { return SlowMoMaxDuration > 0.0f ? SlowMoGauge / SlowMoMaxDuration : 0.0f; }
+
+	UFUNCTION(BlueprintPure, Category = "SlowMo")
+	bool IsSlowMoLocked() const { return SlowMoLockRemaining > 0.0f; }
+
+	UFUNCTION(BlueprintPure, Category = "SlowMo")
+	bool IsSlowMoActive() const { return bSlowMoActive; }
+
+	void StartSlowMo() { bSlowMoHeld = true; }
+	void StopSlowMo() { bSlowMoHeld = false; }
+	void UpdateSlowMo(float RealDeltaSeconds);
+	void SetSlowMoActive(bool bActive);
+
+	float SlowMoLockRemaining = 0.0f;
+	bool bSlowMoHeld = false;
+	bool bSlowMoActive = false;
+
 	void StartSprint();
 	void StopSprint();
 	void StartSlide();
@@ -252,6 +291,7 @@ protected:
 	UFUNCTION(BlueprintCallable, Category="Input")
 	virtual void DoFire();
 		
+	
 public:
 	// --- Stats & Kills ---
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Stats")

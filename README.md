@@ -11,7 +11,7 @@
 <img src="https://img.shields.io/badge/Quartz-C1121F?style=flat-square" alt="Quartz" />
 <img src="https://img.shields.io/badge/UQAC-2026-E9C46A?style=flat-square" alt="UQAC 2026" />
 
-[Vidéo](#vidéo) &nbsp;|&nbsp; [Le projet](#le-projet) &nbsp;|&nbsp; [Le jeu](#le-jeu) &nbsp;|&nbsp; [Sous le capot](#sous-le-capot) &nbsp;|&nbsp; [Jouer](#jouer)
+[Vidéo](#vidéo) &nbsp;|&nbsp; [Le projet](#le-projet) &nbsp;|&nbsp; [Le jeu](#le-jeu) &nbsp;|&nbsp; [Jouer](#jouer)
 
 </div>
 
@@ -77,41 +77,6 @@ Chaque instrument a aussi sa propre piste dans le morceau. Pour survivre, on peu
 <td align="center"><sub>Combat en rythme dans l'arène.</sub></td>
 </tr>
 </table>
-
-## Sous le capot
-
-<details>
-<summary><b>La musique avec Quartz</b></summary>
-<br>
-
-`UMusicLayer` est un World Subsystem qui :
-
-- crée une horloge Quartz à partir du BPM du morceau,
-- lance toutes les pistes (base, trois paliers de combo, une piste par arme) calées sur la mesure,
-- envoie un événement à chaque temps : HUD, réticule et petit coup de FOV de la caméra,
-- vérifie si un tir tombe dans le tempo (`IsOnBeat`), en tenant compte de la latence audio réglable par le joueur.
-
-Chaque morceau est décrit par un `UMusicDataAsset` : BPM, mesure, piste de base, pistes de combo, pistes d'armes.
-
-</details>
-
-<details>
-<summary><b>Ennemis et vagues</b></summary>
-<br>
-
-- Chaque monstre est entièrement décrit par un `UEnemyDataAsset` : mesh, animations, stats.
-- `AEnemyWaveSpawner` débloque de nouveaux monstres avec le temps et augmente le nombre d'ennemis jusqu'à un pic de difficulté.
-- Les ennemis sont gérés avec un object pooling pour garder de bonnes performances face aux hordes.
-
-</details>
-
-<details>
-<summary><b>Stack technique</b></summary>
-<br>
-
-Unreal Engine 5.8 | C++ et Blueprints | Quartz | Data Assets, Data Tables | UMG | Git LFS
-
-</details>
 
 ## Jouer
 

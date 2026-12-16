@@ -1,6 +1,8 @@
-<h1 align="center">🎸 Rhythm Up</h1>
+<h1 align="center">🎸 Rythme Them Up</h1>
 
-<!-- Logo / bannière : remplacer par une image du jeu -->
+<p align="center">
+  <img src="docs/media/rythm_menu.png" width="700" alt="Menu principal de Rythme Them Up" />
+</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Unreal_Engine_5-0E1128?style=for-the-badge&logo=unrealengine&logoColor=white" alt="Unreal Engine 5" />
@@ -17,7 +19,19 @@
 
 ## Contexte du Projet
 
-**Rhythm Up** est un projet réalisé sous **Unreal Engine 5** en **C++**.
+**Rythme Them Up** est un projet réalisé sous **Unreal Engine 5** en **C++** à l'**UQAC**.
+
+---
+
+## Découvrir le jeu
+
+Le son est au cœur du jeu : regardez la vidéo de présentation pour l'entendre en action !
+
+<div align="center">
+  <a href="https://youtu.be/zkPIvEPJHp4">
+    <img src="https://markdown-videos-api.jorgenkh.no/youtube/zkPIvEPJHp4" alt="Vidéo de présentation Rythme Them Up" width="600"/>
+  </a>
+</div>
 
 🎯 **Objectif du projet :** créer un **jeu de rythme** dont toute la synchronisation repose sur **Quartz**, le système d'horloge audio d'Unreal, précis à l'échantillon près.
 
@@ -57,7 +71,12 @@ Vous êtes au centre d'une arène, face à des vagues de monstres de plus en plu
 
 ## Aperçu
 
-<!-- Ajouter ici des captures d'écran ou un GIF du jeu -->
+<p align="center">
+  <img src="docs/media/rythm_1_combo.gif" width="420" alt="Combo et notes de musique" />
+  <img src="docs/media/rythm_2_combat.gif" width="420" alt="Combat en rythme" />
+  <br>
+  <i>Le combo grimpe et les notes jaillissent de l'arme · Combat en rythme dans l'arène</i>
+</p>
 
 ---
 

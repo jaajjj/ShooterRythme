@@ -1,105 +1,124 @@
-<h1 align="center">🎸 Rythme Them Up</h1>
-
-<p align="center">
-  <img src="docs/media/rythm_menu.png" width="700" alt="Menu principal de Rythme Them Up" />
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/Unreal_Engine_5-0E1128?style=for-the-badge&logo=unrealengine&logoColor=white" alt="Unreal Engine 5" />
-  <img src="https://img.shields.io/badge/C++-00599C?style=for-the-badge&logo=cplusplus&logoColor=white" alt="C++" />
-  <img src="https://img.shields.io/badge/Quartz-FF6F00?style=for-the-badge" alt="Quartz" />
-  <img src="https://img.shields.io/badge/itch.io-Bientôt-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white" alt="itch.io" />
-</p>
-
-<p align="center">
-  <em>Un FPS de rythme : tirez en musique, enchaînez les combos et faites jouer tout l'orchestre.</em>
-</p>
-
----
-
-## Contexte du Projet
-
-**Rythme Them Up** est un projet réalisé sous **Unreal Engine 5** en **C++** à l'**UQAC**.
-
----
-
-## Découvrir le jeu
-
-Le son est au cœur du jeu : regardez la vidéo de présentation pour l'entendre en action !
-
 <div align="center">
-  <a href="https://youtu.be/zkPIvEPJHp4">
-    <img src="https://markdown-videos-api.jorgenkh.no/youtube/zkPIvEPJHp4" alt="Vidéo de présentation Rythme Them Up" width="600"/>
-  </a>
+
+<img src="docs/media/rythm_menu.png" width="100%" alt="Écran titre de Rythme Them Up" />
+
+# Rythme Them Up
+
+**Un FPS de rythme : on tire en musique, et plus on reste dans le tempo, plus l'orchestre s'enrichit.**
+
+<img src="https://img.shields.io/badge/Unreal_Engine-5.8-C1121F?style=flat-square&logo=unrealengine&logoColor=white" alt="Unreal Engine 5.8" />
+<img src="https://img.shields.io/badge/C++-C1121F?style=flat-square&logo=cplusplus&logoColor=white" alt="C++" />
+<img src="https://img.shields.io/badge/Quartz-C1121F?style=flat-square" alt="Quartz" />
+<img src="https://img.shields.io/badge/UQAC-2026-E9C46A?style=flat-square" alt="UQAC 2026" />
+
+[Vidéo](#vidéo) &nbsp;·&nbsp; [Le projet](#le-projet) &nbsp;·&nbsp; [Le jeu](#le-jeu) &nbsp;·&nbsp; [Sous le capot](#sous-le-capot) &nbsp;·&nbsp; [Jouer](#jouer)
+
 </div>
 
-🎯 **Objectif du projet :** créer un **jeu de rythme** dont toute la synchronisation repose sur **Quartz**, le système d'horloge audio d'Unreal, précis à l'échantillon près.
+<br>
 
----
+## Vidéo
 
-## Le Concept
+Ce jeu s'écoute autant qu'il se regarde : la vidéo montre mieux que n'importe quel GIF comment la musique réagit au joueur.
 
-Vous êtes au centre d'une arène, face à des vagues de monstres de plus en plus nombreuses. Votre arme, c'est **la musique**.
+<div align="center">
+<a href="https://youtu.be/zkPIvEPJHp4">
+<img src="https://markdown-videos-api.jorgenkh.no/youtube/zkPIvEPJHp4" width="640" alt="Vidéo de présentation de Rythme Them Up" />
+</a>
+</div>
 
-- 🥁 **Tirez sur le temps** : un tir dans le rythme est efficace, un tir à côté casse votre combo et **désaccorde la musique**.
-- 🔥 **Montez les combos** : plus vous enchaînez de tirs dans le rythme, plus vos dégâts augmentent… et plus la musique s'enrichit, avec de **nouvelles pistes** qui s'ajoutent à chaque palier.
-- 🎺 **Changez d'instrument** : chaque arme a sa propre forme d'attaque **et sa propre piste musicale**.
-- ⏳ **Ralenti** : une jauge de slow-motion ralentit le jeu… et la musique.
+## Le projet
 
----
+<table>
+<tr>
+<td width="50%" valign="top">
 
-## Les Armes
+**Objectif**
 
-| Arme | Zone d'attaque |
-|:---:|---|
-| 🎸 **Guitare** | Une onde **en cône** devant le joueur. |
-| 🎺 **Trompette** | Un rayon **en ligne droite**, longue portée. |
-| 🎹 **Piano** | Une onde **tout autour** du joueur. |
+Créer un jeu de rythme dont toute la synchronisation repose sur **Quartz**, l'horloge audio d'Unreal, précise à l'échantillon près.
 
----
+</td>
+<td width="50%" valign="top">
 
-## Fonctionnalités Principales
+**L'idée**
 
-- 🎼 **Musique dynamique** : une piste de base, des pistes de combo (3 paliers) et une piste par arme, toutes calées sur la même horloge Quartz.
-- 🎯 **Jugement du timing** : barre d'erreur (*hit error bar*), réticule et indicateur de battement synchronisés avec la musique.
-- 📷 **Caméra au rythme** : un léger coup de FOV sur chaque temps, plus marqué sur le premier temps de la mesure.
-- 🏃 **Déplacements nerveux** : sprint et **glissade**, qui repousse les ennemis au passage.
-- 👹 **Hordes progressives** : de nouveaux monstres se débloquent avec le temps, et leur nombre augmente jusqu'à un pic de difficulté.
-- ⚙️ **Réglages audio** : volume et **calibrage de la latence** pour un timing parfait sur chaque machine.
+Mélanger le jeu de rythme et le FPS d'arène : les armes sont des instruments, et chaque tir réussi ajoute de la musique au morceau.
 
----
+</td>
+</tr>
+</table>
 
-## Aperçu
+## Le jeu
 
-<p align="center">
-  <img src="docs/media/rythm_1_combo.gif" width="420" alt="Combo et notes de musique" />
-  <img src="docs/media/rythm_2_combat.gif" width="420" alt="Combat en rythme" />
-  <br>
-  <i>Le combo grimpe et les notes jaillissent de l'arme · Combat en rythme dans l'arène</i>
-</p>
+On se bat au milieu d'une arène contre des hordes de gobelins et de golems de plus en plus nombreuses. Tirer dans le tempo fait monter le combo, et le combo augmente les dégâts. À chaque palier, une nouvelle piste s'ajoute au morceau. Un tir à côté casse le combo et désaccorde la musique un instant.
 
----
+<table>
+<tr>
+<th width="33%">Guitare</th>
+<th width="33%">Trompette</th>
+<th width="33%">Piano</th>
+</tr>
+<tr>
+<td valign="top">Une onde en cône devant le joueur, idéale contre un groupe.</td>
+<td valign="top">Un rayon en ligne droite, longue portée.</td>
+<td valign="top">Une onde tout autour du joueur, pour se dégager quand on est encerclé.</td>
+</tr>
+</table>
 
-## Côté Technique
+Chaque instrument a aussi sa propre piste dans le morceau. Pour survivre, on peut sprinter, glisser (la glissade repousse les ennemis) et déclencher un ralenti qui ralentit aussi la musique.
 
-- **`UMusicLayer`** (World Subsystem) : crée l'**horloge Quartz** à partir du BPM, lance toutes les pistes **quantifiées sur la mesure**, envoie un événement à chaque temps et vérifie si un tir est dans le rythme (`IsOnBeat`), en tenant compte de la latence audio.
-- **`UMusicDataAsset`** : BPM, mesure, piste de base, pistes de combo et pistes d'armes.
-- **`UEnemyDataAsset`** + **Data Table de vagues** : chaque monstre est entièrement décrit par des données.
-- **`AEnemyWaveSpawner`** : apparitions pondérées selon le temps de jeu, avec un **object pooling** des ennemis pour garder de bonnes performances.
-- **`URhythmSettings`** : réglages de latence, de tolérance et de volume, sauvegardés dans la configuration.
+<table>
+<tr>
+<td width="50%"><img src="docs/media/rythm_1_combo.gif" width="100%" alt="Combo et notes de musique" /></td>
+<td width="50%"><img src="docs/media/rythm_2_combat.gif" width="100%" alt="Combat en rythme" /></td>
+</tr>
+<tr>
+<td align="center"><sub>Le combo monte et les notes partent de l'arme.</sub></td>
+<td align="center"><sub>Combat en rythme dans l'arène.</sub></td>
+</tr>
+</table>
 
----
+## Sous le capot
 
-## Stack Technique
+<details>
+<summary><b>La musique avec Quartz</b></summary>
+<br>
 
-- **Moteur :** Unreal Engine 5
-- **Langage :** C++ & Blueprints (UMG pour l'interface)
-- **Audio :** Quartz (horloge musicale), mixage de pistes dynamique
-- **Données :** Data Assets & Data Tables
-- **Versioning :** Git + Git LFS
+`UMusicLayer` est un World Subsystem qui :
 
----
+- crée une horloge Quartz à partir du BPM du morceau,
+- lance toutes les pistes (base, trois paliers de combo, une piste par arme) calées sur la mesure,
+- envoie un événement à chaque temps : HUD, réticule et petit coup de FOV de la caméra,
+- vérifie si un tir tombe dans le tempo (`IsOnBeat`), en tenant compte de la latence audio réglable par le joueur.
+
+Chaque morceau est décrit par un `UMusicDataAsset` : BPM, mesure, piste de base, pistes de combo, pistes d'armes.
+
+</details>
+
+<details>
+<summary><b>Ennemis et vagues</b></summary>
+<br>
+
+- Chaque monstre est entièrement décrit par un `UEnemyDataAsset` : mesh, animations, stats.
+- `AEnemyWaveSpawner` débloque de nouveaux monstres avec le temps et augmente le nombre d'ennemis jusqu'à un pic de difficulté.
+- Les ennemis sont gérés avec un object pooling pour garder de bonnes performances face aux hordes.
+
+</details>
+
+<details>
+<summary><b>Stack technique</b></summary>
+<br>
+
+Unreal Engine 5.8 · C++ et Blueprints · Quartz · Data Assets, Data Tables · UMG · Git LFS
+
+</details>
 
 ## Jouer
 
-🎮 Lien itch.io : *bientôt disponible*
+Le jeu sera bientôt disponible sur itch.io.
+
+<br>
+
+<div align="center">
+<sub>Sami Hajadi · UQAC 2026</sub>
+</div>

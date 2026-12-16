@@ -11,7 +11,7 @@
 <img src="https://img.shields.io/badge/Quartz-C1121F?style=flat-square" alt="Quartz" />
 <img src="https://img.shields.io/badge/UQAC-2026-E9C46A?style=flat-square" alt="UQAC 2026" />
 
-[Vidéo](#vidéo) &nbsp;·&nbsp; [Le projet](#le-projet) &nbsp;·&nbsp; [Le jeu](#le-jeu) &nbsp;·&nbsp; [Sous le capot](#sous-le-capot) &nbsp;·&nbsp; [Jouer](#jouer)
+[Vidéo](#vidéo) &nbsp;|&nbsp; [Le projet](#le-projet) &nbsp;|&nbsp; [Le jeu](#le-jeu) &nbsp;|&nbsp; [Sous le capot](#sous-le-capot) &nbsp;|&nbsp; [Jouer](#jouer)
 
 </div>
 
@@ -109,7 +109,7 @@ Chaque morceau est décrit par un `UMusicDataAsset` : BPM, mesure, piste de base
 <summary><b>Stack technique</b></summary>
 <br>
 
-Unreal Engine 5.8 · C++ et Blueprints · Quartz · Data Assets, Data Tables · UMG · Git LFS
+Unreal Engine 5.8 | C++ et Blueprints | Quartz | Data Assets, Data Tables | UMG | Git LFS
 
 </details>
 
@@ -120,5 +120,5 @@ Le jeu sera bientôt disponible sur itch.io.
 <br>
 
 <div align="center">
-<sub>Sami Hajadi · UQAC 2026</sub>
+<sub>Réalisé en binôme avec Brewen<br>Sami Hajadi | UQAC 2026</sub>
 </div>

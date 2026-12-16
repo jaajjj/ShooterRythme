@@ -78,6 +78,11 @@ Chaque instrument a aussi sa propre piste dans le morceau. Pour survivre, on peu
 </tr>
 </table>
 
+<div align="center">
+<a href="https://youtu.be/zkPIvEPJHp4?t=36"><img src="docs/media/rythm_3_ralenti.gif" width="640" alt="Le ralenti ralentit les ennemis et la musique" /></a>
+<br><sub>Le ralenti : les ennemis et la musique ralentissent ensemble. <a href="https://youtu.be/zkPIvEPJHp4?t=36">À écouter dans la vidéo, à 0:36.</a></sub>
+</div>
+
 ## Jouer
 
 Le jeu sera bientôt disponible sur itch.io.

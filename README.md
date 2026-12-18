@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/media/rythm_menu.png" width="100%" alt="Écran titre de Rythme Them Up" />
+<img src="docs/media/rythm_menu.png" width="100%" alt="Écran titre de Rythem Up" />
 
-# Rythme Them Up
+# Rythem Up
 
 **Un FPS de rythme : on tire en musique, et plus on reste dans le tempo, plus l'orchestre s'enrichit.**
 
@@ -23,7 +23,7 @@ Ce jeu s'écoute autant qu'il se regarde : la vidéo montre mieux que n'importe 
 
 <div align="center">
 <a href="https://youtu.be/zkPIvEPJHp4">
-<img src="https://markdown-videos-api.jorgenkh.no/youtube/zkPIvEPJHp4" width="640" alt="Vidéo de présentation de Rythme Them Up" />
+<img src="https://markdown-videos-api.jorgenkh.no/youtube/zkPIvEPJHp4" width="640" alt="Vidéo de présentation de Rythem Up" />
 </a>
 </div>
 
